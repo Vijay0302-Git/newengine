@@ -1,0 +1,393 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>How the Insight Engine Works</title>
+<link href="https://fonts.googleapis.com/css2?family=Bebas+Neue&family=Nunito:wght@400;600;700;800;900&display=swap" rel="stylesheet">
+<style>
+*{box-sizing:border-box;margin:0;padding:0}
+
+@keyframes flowDot{
+  0%{opacity:0;offset-distance:0%}
+  20%{opacity:1}
+  80%{opacity:1}
+  100%{opacity:0;offset-distance:100%}
+}
+@keyframes fadeInUp{
+  from{opacity:0;transform:translateY(16px)}
+  to{opacity:1;transform:translateY(0)}
+}
+@keyframes pulsehead{
+  0%,100%{opacity:1;transform:scale(1)}
+  50%{opacity:0.6;transform:scale(1.2)}
+}
+
+body{
+  background:#0f0e17;
+  font-family:'Nunito',sans-serif;
+  min-height:100vh;
+  display:flex;
+  align-items:center;
+  justify-content:center;
+  padding:32px 16px;
+}
+
+.poster{
+  width:740px;
+  background:#fff;
+  border-radius:24px;
+  padding:36px 36px 44px;
+  position:relative;
+  overflow:hidden;
+}
+.poster::before{
+  content:'';position:absolute;top:-80px;right:-80px;
+  width:300px;height:300px;
+  background:radial-gradient(circle,#ffe0b2 0%,transparent 70%);
+  pointer-events:none;
+}
+.poster::after{
+  content:'';position:absolute;bottom:-60px;left:-60px;
+  width:240px;height:240px;
+  background:radial-gradient(circle,#e3f2fd 0%,transparent 70%);
+  pointer-events:none;
+}
+
+/* header */
+.header{text-align:center;margin-bottom:24px;position:relative;z-index:1;}
+.author-badge{
+  display:inline-flex;align-items:center;gap:8px;
+  background:#f5f5f5;border-radius:20px;padding:4px 14px 4px 4px;
+  font-size:12px;font-weight:700;color:#333;margin-bottom:10px;
+}
+.author-avatar{
+  width:28px;height:28px;border-radius:50%;
+  background:linear-gradient(135deg,#667eea,#764ba2);
+  display:flex;align-items:center;justify-content:center;
+  color:#fff;font-size:11px;font-weight:800;
+}
+.main-title{
+  font-family:'Bebas Neue',sans-serif;
+  font-size:50px;line-height:1;letter-spacing:1px;color:#111;
+}
+.main-title .ho{color:#ff6b35;}
+.main-title .hb{color:#2979ff;}
+
+/* flow */
+.flow{
+  position:relative;z-index:1;
+  display:flex;flex-direction:column;align-items:center;gap:0;
+}
+
+/* cards */
+.card{
+  border-radius:14px;padding:12px 20px;
+  text-align:center;font-weight:700;
+  box-shadow:0 4px 16px rgba(0,0,0,0.10);
+  animation:fadeInUp 0.5s ease both;
+}
+.card-title{font-size:14px;line-height:1.3;}
+.card-sub{font-size:11px;font-weight:600;opacity:0.75;margin-top:3px;}
+.card-icon{font-size:22px;margin-bottom:4px;display:block;}
+
+.c-upload{background:#fff8f0;border:2px dashed #ff9a3c;color:#c85a00;width:230px;animation-delay:.1s;}
+.c-role{background:#6c5ce7;color:#fff;width:290px;animation-delay:.25s;}
+.c-role .card-sub{color:#d6cfff;opacity:1;}
+.c-micro{background:#00b894;color:#fff;width:170px;animation-delay:.4s;}
+.c-macro{background:#0984e3;color:#fff;width:170px;animation-delay:.5s;}
+.c-live{background:#e17055;color:#fff;width:170px;animation-delay:.6s;}
+.c-knowledge{
+  background:#fdcb6e;color:#5a3e00;
+  width:540px;border:2px solid #f39c12;
+  animation-delay:.8s;
+}
+.c-gems{
+  background:linear-gradient(135deg,#ff6b35,#e84393);
+  color:#fff;width:560px;border:none;
+  animation-delay:1.5s;
+}
+.c-gems .card-sub{opacity:1;color:rgba(255,255,255,0.85);}
+
+.knowledge-pills{
+  display:flex;justify-content:center;gap:8px;margin-top:8px;flex-wrap:wrap;
+}
+.kpill{
+  display:flex;align-items:center;gap:5px;
+  background:rgba(0,0,0,0.1);border-radius:20px;
+  padding:4px 10px;font-size:11px;font-weight:700;color:#5a3e00;
+}
+
+/* 10-point grid */
+.output-grid{
+  display:grid;grid-template-columns:repeat(3,1fr);
+  gap:8px;width:560px;
+}
+.output-grid .card{
+  width:100%;background:#fff;
+  border:2px solid #e0e0e0;color:#222;
+  padding:10px 12px;box-shadow:0 2px 8px rgba(0,0,0,0.07);
+}
+.output-grid .card .cn{
+  font-family:'Bebas Neue',sans-serif;
+  font-size:22px;line-height:1;margin-bottom:2px;
+}
+.output-grid .card .card-title{font-size:12px;}
+.output-grid .card .card-sub{font-size:10px;}
+.n1{border-color:#6c5ce7!important;animation-delay:.9s;} .n1 .cn{color:#6c5ce7;}
+.n2{border-color:#00b894!important;animation-delay:.95s;} .n2 .cn{color:#00b894;}
+.n3{border-color:#0984e3!important;animation-delay:1.0s;} .n3 .cn{color:#0984e3;}
+.n4{border-color:#e17055!important;animation-delay:1.05s;} .n4 .cn{color:#e17055;}
+.n5{border-color:#a29bfe!important;animation-delay:1.1s;} .n5 .cn{color:#a29bfe;}
+.n6{border-color:#00cec9!important;animation-delay:1.15s;} .n6 .cn{color:#00cec9;}
+.n7{border-color:#fd79a8!important;animation-delay:1.2s;} .n7 .cn{color:#fd79a8;}
+.n8{border-color:#fdcb6e!important;animation-delay:1.25s;} .n8 .cn{color:#b8860b;}
+.n9{border-color:#d63031!important;animation-delay:1.3s;} .n9 .cn{color:#d63031;}
+.n10{grid-column:1/-1;border-color:#2d3436!important;animation-delay:1.35s;} .n10 .cn{color:#2d3436;}
+
+/* section label */
+.slabel{
+  font-family:'Bebas Neue',sans-serif;
+  font-size:19px;letter-spacing:1px;color:#999;
+  margin-bottom:6px;
+}
+
+/* role side hints */
+.role-hints{
+  display:flex;width:560px;
+  justify-content:space-between;margin-bottom:4px;
+}
+.role-hints span{
+  font-size:10px;font-weight:800;color:#bbb;
+  letter-spacing:.04em;text-transform:uppercase;
+}
+
+/* simple vertical animated arrow */
+.arr{
+  display:flex;flex-direction:column;
+  align-items:center;margin:4px 0;
+}
+.arr-line{width:2px;height:14px;border-radius:2px;}
+.arr-dots{display:flex;flex-direction:column;align-items:center;gap:3px;margin:2px 0;}
+.arr-dot{
+  width:5px;height:5px;border-radius:50%;
+  animation:fadeInUp 0.8s ease-in-out infinite alternate;
+}
+.arr-dot:nth-child(1){animation-delay:0s;}
+.arr-dot:nth-child(2){animation-delay:0.2s;}
+.arr-dot:nth-child(3){animation-delay:0.4s;}
+.arr-head{
+  width:0;height:0;
+  border-left:6px solid transparent;
+  border-right:6px solid transparent;
+  animation:pulsehead 1.2s ease-in-out infinite;
+}
+
+/* purple arrow */
+.ap .arr-line{background:#6c5ce7;}
+.ap .arr-dot{background:#6c5ce7;}
+.ap .arr-head{border-top:8px solid #6c5ce7;}
+/* dark arrow */
+.ad .arr-line{background:#666;}
+.ad .arr-dot{background:#666;}
+.ad .arr-head{border-top:8px solid #666;}
+/* orange arrow */
+.ao .arr-line{background:#ff6b35;}
+.ao .arr-dot{background:#ff6b35;}
+.ao .arr-head{border-top:8px solid #ff6b35;}
+</style>
+</head>
+<body>
+<div class="poster">
+  <div class="header">
+    <div class="author-badge">
+      <div class="author-avatar">IE</div>
+      Insight Engine
+    </div>
+    <div class="main-title">HOW THE <span class="ho">INSIGHT</span> <span class="hb">ENGINE</span> WORKS</div>
+  </div>
+
+  <div class="flow">
+
+    <!-- 1. FILE UPLOAD -->
+    <div class="card c-upload">
+      <span class="card-icon">📂</span>
+      <div class="card-title">File Upload</div>
+      <div class="card-sub">Any format — CSV, PDF, Excel, TXT</div>
+    </div>
+
+    <!-- arrow 1 -->
+    <div class="arr ap">
+      <div class="arr-line"></div>
+      <div class="arr-dots"><div class="arr-dot"></div><div class="arr-dot"></div><div class="arr-dot"></div></div>
+      <div class="arr-head"></div>
+    </div>
+
+    <!-- 2. ROLE DETECTION -->
+    <div class="role-hints">
+      <span>← Same 10-point structure always</span>
+      <span>Lens/language changes per role →</span>
+    </div>
+    <div class="card c-role">
+      <span class="card-icon">🎯</span>
+      <div class="card-title">Role Detection</div>
+      <div class="card-sub">Sales / Finance / Ops / Strategy</div>
+    </div>
+
+    <!-- SVG SPLIT: role → 3 tracks -->
+    <svg width="560" height="48" style="overflow:visible;display:block;margin:0 auto;">
+      <defs>
+        <marker id="ah-purple" viewBox="0 0 10 10" refX="5" refY="5"
+          markerWidth="5" markerHeight="5" orient="auto">
+          <polygon points="0,0 10,5 0,10" fill="#6c5ce7"/>
+        </marker>
+      </defs>
+      <!-- vertical stem from role card -->
+      <line x1="280" y1="0" x2="280" y2="18" stroke="#6c5ce7" stroke-width="2" stroke-linecap="round"/>
+      <!-- horizontal bar -->
+      <line x1="87" y1="18" x2="473" y2="18" stroke="#6c5ce7" stroke-width="2"/>
+      <!-- branch left → micro (card centre at x=85) -->
+      <line x1="87" y1="18" x2="87" y2="44" stroke="#6c5ce7" stroke-width="2" marker-end="url(#ah-purple)"/>
+      <!-- branch mid → macro (card centre at x=280) -->
+      <line x1="280" y1="18" x2="280" y2="44" stroke="#6c5ce7" stroke-width="2" marker-end="url(#ah-purple)"/>
+      <!-- branch right → live (card centre at x=473) -->
+      <line x1="473" y1="18" x2="473" y2="44" stroke="#6c5ce7" stroke-width="2" marker-end="url(#ah-purple)"/>
+      <!-- animated flow dots on each branch -->
+      <circle r="4" fill="#6c5ce7" opacity="0">
+        <animateMotion dur="1s" repeatCount="indefinite" begin="0s">
+          <mpath href="#path-left"/>
+        </animateMotion>
+        <animate attributeName="opacity" values="0;1;1;0" dur="1s" repeatCount="indefinite" begin="0s"/>
+      </circle>
+      <circle r="4" fill="#6c5ce7" opacity="0">
+        <animateMotion dur="1s" repeatCount="indefinite" begin="0.3s">
+          <mpath href="#path-mid"/>
+        </animateMotion>
+        <animate attributeName="opacity" values="0;1;1;0" dur="1s" repeatCount="indefinite" begin="0.3s"/>
+      </circle>
+      <circle r="4" fill="#6c5ce7" opacity="0">
+        <animateMotion dur="1s" repeatCount="indefinite" begin="0.6s">
+          <mpath href="#path-right"/>
+        </animateMotion>
+        <animate attributeName="opacity" values="0;1;1;0" dur="1s" repeatCount="indefinite" begin="0.6s"/>
+      </circle>
+      <!-- motion paths -->
+      <path id="path-left" d="M280,0 L280,18 L87,18 L87,44" fill="none" stroke="none"/>
+      <path id="path-mid"  d="M280,0 L280,44" fill="none" stroke="none"/>
+      <path id="path-right" d="M280,0 L280,18 L473,18 L473,44" fill="none" stroke="none"/>
+    </svg>
+
+    <div class="slabel">Analysis Engine</div>
+
+    <!-- 3. THREE ANALYSIS CARDS -->
+    <div style="display:flex;gap:10px;width:560px;justify-content:space-between;">
+      <div class="card c-micro" style="width:170px;">
+        <span class="card-icon">🔬</span>
+        <div class="card-title">Micro</div>
+        <div class="card-sub">Anomalies, trends,<br>hidden drops/spikes</div>
+      </div>
+      <div class="card c-macro" style="width:170px;">
+        <span class="card-icon">🌐</span>
+        <div class="card-title">Macro</div>
+        <div class="card-sub">Industry benchmarks,<br>historical patterns</div>
+      </div>
+      <div class="card c-live" style="width:170px;">
+        <span class="card-icon">📡</span>
+        <div class="card-title">Live Context</div>
+        <div class="card-sub">News, trends layered<br>on top of data</div>
+      </div>
+    </div>
+
+    <!-- SVG MERGE: 3 tracks → knowledge brain -->
+    <svg width="560" height="52" style="overflow:visible;display:block;margin:0 auto;">
+      <defs>
+        <marker id="ah-gold" viewBox="0 0 10 10" refX="5" refY="5"
+          markerWidth="5" markerHeight="5" orient="auto">
+          <polygon points="0,0 10,5 0,10" fill="#f39c12"/>
+        </marker>
+      </defs>
+      <!-- three vertical stems up from cards -->
+      <line x1="87"  y1="0" x2="87"  y2="22" stroke="#f39c12" stroke-width="2"/>
+      <line x1="280" y1="0" x2="280" y2="22" stroke="#f39c12" stroke-width="2"/>
+      <line x1="473" y1="0" x2="473" y2="22" stroke="#f39c12" stroke-width="2"/>
+      <!-- horizontal merge bar -->
+      <line x1="87" y1="22" x2="473" y2="22" stroke="#f39c12" stroke-width="2"/>
+      <!-- vertical stem down to knowledge brain -->
+      <line x1="280" y1="22" x2="280" y2="48" stroke="#f39c12" stroke-width="2" marker-end="url(#ah-gold)"/>
+      <!-- animated flow dots converging to centre -->
+      <circle r="4" fill="#f39c12" opacity="0">
+        <animateMotion dur="1s" repeatCount="indefinite" begin="0s">
+          <mpath href="#mp-left"/>
+        </animateMotion>
+        <animate attributeName="opacity" values="0;1;1;0" dur="1s" repeatCount="indefinite" begin="0s"/>
+      </circle>
+      <circle r="4" fill="#f39c12" opacity="0">
+        <animateMotion dur="0.7s" repeatCount="indefinite" begin="0.2s">
+          <mpath href="#mp-mid"/>
+        </animateMotion>
+        <animate attributeName="opacity" values="0;1;1;0" dur="0.7s" repeatCount="indefinite" begin="0.2s"/>
+      </circle>
+      <circle r="4" fill="#f39c12" opacity="0">
+        <animateMotion dur="1s" repeatCount="indefinite" begin="0.4s">
+          <mpath href="#mp-right"/>
+        </animateMotion>
+        <animate attributeName="opacity" values="0;1;1;0" dur="1s" repeatCount="indefinite" begin="0.4s"/>
+      </circle>
+      <path id="mp-left"  d="M87,0  L87,22  L280,22 L280,48" fill="none" stroke="none"/>
+      <path id="mp-mid"   d="M280,0 L280,48" fill="none" stroke="none"/>
+      <path id="mp-right" d="M473,0 L473,22 L280,22 L280,48" fill="none" stroke="none"/>
+    </svg>
+
+    <!-- 4. KNOWLEDGE BRAIN -->
+    <div class="card c-knowledge">
+      <span class="card-icon">🧠</span>
+      <div class="card-title">Knowledge Brain</div>
+      <div class="knowledge-pills">
+        <div class="kpill">📚 Books (BOS, sales, finance)</div>
+        <div class="kpill">🗂️ Your past decisions</div>
+        <div class="kpill">📊 Industry data</div>
+      </div>
+      <div class="card-sub" style="margin-top:6px;">All three combined into one brain</div>
+    </div>
+
+    <!-- arrow 2 -->
+    <div class="arr ad">
+      <div class="arr-line"></div>
+      <div class="arr-dots"><div class="arr-dot"></div><div class="arr-dot"></div><div class="arr-dot"></div></div>
+      <div class="arr-head"></div>
+    </div>
+
+    <div class="slabel">10-Point Strategic Output</div>
+
+    <!-- 5. 10 OUTPUT CARDS -->
+    <div class="output-grid">
+      <div class="card n1"><div class="cn">1</div><div class="card-title">Strategic Action</div><div class="card-sub">What is being done</div></div>
+      <div class="card n2"><div class="cn">2</div><div class="card-title">Current Baseline</div><div class="card-sub">Why it exists today</div></div>
+      <div class="card n3"><div class="cn">3</div><div class="card-title">State Diagnosis</div><div class="card-sub">What is happening now</div></div>
+      <div class="card n4"><div class="cn">4</div><div class="card-title">Execution Plan</div><div class="card-sub">Step-by-step actions</div></div>
+      <div class="card n5"><div class="cn">5</div><div class="card-title">Project Ownership</div><div class="card-sub">Who owns each action</div></div>
+      <div class="card n6"><div class="cn">6</div><div class="card-title">Data Requirements</div><div class="card-sub">What is needed to act</div></div>
+      <div class="card n7"><div class="cn">7</div><div class="card-title">Quantitative Impact</div><div class="card-sub">Numbers, not words</div></div>
+      <div class="card n8"><div class="cn">8</div><div class="card-title">Timeline</div><div class="card-sub">When each step happens</div></div>
+      <div class="card n9"><div class="cn">9</div><div class="card-title">Risks &amp; Mitigation</div><div class="card-sub">What could go wrong</div></div>
+      <div class="card n10"><div class="cn">10</div><div class="card-title">Industry Benchmark</div><div class="card-sub">How you compare to the market</div></div>
+    </div>
+
+    <!-- arrow 3 -->
+    <div class="arr ao">
+      <div class="arr-line"></div>
+      <div class="arr-dots"><div class="arr-dot"></div><div class="arr-dot"></div><div class="arr-dot"></div></div>
+      <div class="arr-head"></div>
+    </div>
+
+    <!-- 6. HIDDEN GEMS -->
+    <div class="card c-gems">
+      <span class="card-icon">💎</span>
+      <div class="card-title">Hidden Gems Layer</div>
+      <div class="card-sub">Surfaces what others missed — untapped segments, pricing gaps, silent cost leaks</div>
+    </div>
+
+  </div>
+</div>
+</body>
+</html>
